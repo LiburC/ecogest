@@ -1,0 +1,32 @@
+# Plano de Render (Blueprint) para publicar el backend gratis con Docker.
+# En Render: New > Blueprint > elige tu repositorio de GitHub. Render te pedirá los valores marcados con sync: false.
+services:
+  - type: web
+    name: ecogest-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: free
+    healthCheckPath: /salud
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL        # cadena de conexión de Neon o Supabase
+        sync: false
+      - key: JWT_SECRET          # Render genera una clave aleatoria
+        generateValue: true
+      - key: CORS_ORIGIN         # dirección de tu frontend en Vercel, sin "/" al final
+        sync: false
+      - key: FRONTEND_URL        # la misma dirección
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD      # debe ser una contraseña fuerte
+        sync: false
+      # Render gratis BLOQUEA el SMTP (puertos 25/465/587): no uses SMTP_* aquí. Usa Resend (API por HTTPS).
+      - key: RESEND_API_KEY
+        sync: false
+      - key: CORREO_REMITENTE    # opcional; sin dominio propio, déjalo vacío (se usa onboarding@resend.dev)
+        sync: false
+      - key: ANTHROPIC_API_KEY   # opcional: déjala vacía para el asistente en modo básico
+        sync: false

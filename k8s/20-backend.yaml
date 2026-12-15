@@ -1,0 +1,94 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: ecogest
+  labels:
+    app: backend
+spec:
+  # Empieza con 1 réplica: la primera vez crea las tablas. Después puedes escalar:
+  #   kubectl scale deployment backend --replicas=3 -n ecogest
+  replicas: 1
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      containers:
+        - name: backend
+          image: ecogest-backend:latest
+          imagePullPolicy: IfNotPresent     # la imagen está en tu computadora, no en internet
+          ports:
+            - containerPort: 3000
+          envFrom:
+            - configMapRef:
+                name: ecogest-config
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: ecogest-secreto
+                  key: DB_PASSWORD
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: ecogest-secreto
+                  key: JWT_SECRET
+            - name: ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: ecogest-secreto
+                  key: ADMIN_PASSWORD
+            - name: SMTP_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: ecogest-secreto
+                  key: SMTP_PASS
+            - name: ANTHROPIC_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: ecogest-secreto
+                  key: ANTHROPIC_API_KEY
+                  optional: true
+          # Le da tiempo a esperar a PostgreSQL al arrancar (hasta ~2,5 minutos).
+          startupProbe:
+            httpGet:
+              path: /salud
+              port: 3000
+            periodSeconds: 5
+            failureThreshold: 30
+          # "Listo para recibir tráfico": comprueba también la base de datos.
+          readinessProbe:
+            httpGet:
+              path: /salud/listo
+              port: 3000
+            periodSeconds: 10
+            failureThreshold: 3
+          # "Sigue vivo": si falla, Kubernetes reinicia el contenedor.
+          livenessProbe:
+            httpGet:
+              path: /salud
+              port: 3000
+            periodSeconds: 20
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 192Mi
+            limits:
+              memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+  namespace: ecogest
+spec:
+  selector:
+    app: backend
+  ports:
+    - port: 3000
+      targetPort: 3000

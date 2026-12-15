@@ -1,0 +1,41 @@
+# Datos que NO son secretos.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ecogest-config
+  namespace: ecogest
+data:
+  NODE_ENV: "production"
+  PORT: "3000"
+  DB_HOST: "postgres"
+  DB_PORT: "5432"
+  DB_USER: "postgres"
+  DB_NAME: "ecogest"
+  TRUST_PROXY: "true"
+  CAPTCHA_ACTIVO: "true"
+  # Direcciones con las que se abre el sistema (ver k8s/README.md: kubectl port-forward ... 8080:80)
+  FRONTEND_URL: "http://localhost:8080"
+  CORS_ORIGIN: "http://localhost:8080"
+  ADMIN_EMAIL: "admin@ecogest.com"
+  ADMIN_NOMBRE: "Administrador"
+  RECUPERACION_DEMO: "false"
+  # Correo para recuperar contraseñas (completa SMTP_USER y, en el Secret, SMTP_PASS)
+  SMTP_HOST: "smtp.gmail.com"
+  SMTP_PORT: "465"
+  SMTP_USER: "tucorreo@gmail.com"
+---
+# Secretos. CAMBIA estos valores antes de usarlo de verdad.
+# (En un proyecto real no se guardan en Git: se crean con "kubectl create secret".)
+apiVersion: v1
+kind: Secret
+metadata:
+  name: ecogest-secreto
+  namespace: ecogest
+type: Opaque
+stringData:
+  DB_PASSWORD: "cambia_esta_clave"
+  JWT_SECRET: "cambia_esta_clave_por_una_larga_y_aleatoria"
+  ADMIN_PASSWORD: "Cambia#Esta2026"
+  SMTP_PASS: "contraseña_de_aplicacion"
+  # Agente inteligente (opcional). Vacío = el asistente responde en modo básico, sin IA externa.
+  ANTHROPIC_API_KEY: ""
