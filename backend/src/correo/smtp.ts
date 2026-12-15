@@ -137,8 +137,8 @@ export async function enviarPorSmtp(o: OpcionesSmtp): Promise<void> {
   const local = ['localhost', '127.0.0.1', '::1'].includes(o.host);
 
   let socket: Conexion = directo
-    ? tls.connect({ host: o.host, port: o.port, servername: o.host, rejectUnauthorized: estricto })
-    : net.connect({ host: o.host, port: o.port });
+    ? tls.connect({ host: o.host, port: o.port, servername: o.host, rejectUnauthorized: estricto, family: 4 })
+    : net.connect({ host: o.host, port: o.port, family: 4 });
   socket.setTimeout(limite, () => socket.destroy(new Error('El servidor de correo tardó demasiado en responder')));
 
   let lector = new Lector(socket);

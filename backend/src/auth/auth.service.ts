@@ -167,23 +167,22 @@ export class AuthService {
 
     // Seguridad: el enlace solo llega al correo de la persona. Nunca va en la respuesta
     // de la API, porque entonces cualquiera que conozca un correo podría cambiarle la clave.
-    const enviado = await this.correo.enviar(
-      u.email,
-      'Recupera tu contraseña de EcoGest',
-      this.correo.plantillaRecuperacion(u.nombre, enlace),
-    );
-
     const produccion = this.config.get<string>('NODE_ENV') === 'production';
-    if (!enviado) {
-      if (!this.correo.configurado && !produccion) {
+    if (!this.correo.configurado) {
+      if (!produccion) {
         // Sin servidor de correo, en desarrollo: el enlace sale SOLO en la consola del servidor.
         this.log.warn(`Correo sin configurar. Enlace de recuperación para ${u.email}: ${enlace}`);
-      } else if (!this.correo.configurado) {
+      } else {
         this.log.error('No se puede enviar el correo de recuperación: configura SMTP_* o RESEND_API_KEY.');
       }
-    }
+    } else {
 
-    // Solo para presentaciones sin correo. Es INSEGURO: por eso está apagado por defecto.
+      void this.correo.enviar(
+        u.email,
+        'Recupera tu contraseña de EcoGest',
+        this.correo.plantillaRecuperacion(u.nombre, enlace),
+      );
+    }
     if (esVerdadero(this.config.get<string>('RECUPERACION_DEMO'), false)) {
       respuesta.enlaceDemo = enlace;
     }
